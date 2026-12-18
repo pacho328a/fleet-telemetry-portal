@@ -19,7 +19,9 @@ export function useTracker(config: Config) {
   const [tracking, setTracking] = useState(false);
   const [queued, setQueued] = useState(0);
   const [sent, setSent] = useState(0);
-  const [online, setOnline] = useState(true);
+  const [network, setNetwork] = useState(true);
+  // The OS can keep reporting a network that does not reach the server.
+  const [reachable, setReachable] = useState(true);
   const [message, setMessage] = useState("");
   const syncing = useRef(false);
   const latest = useRef<Location.LocationObject>(null);
@@ -33,6 +35,9 @@ export function useTracker(config: Config) {
       const { serverUrl, apiKey } = settings.current;
       const result = await drain(outbox, httpSend(serverUrl, apiKey));
       setSent((n) => n + result.sent);
+      // An empty queue sends nothing, so it says nothing about the server.
+      if (result.error) setReachable(false);
+      else if (result.sent + result.rejected > 0) setReachable(true);
       setMessage(result.error ?? (result.rejected ? `${result.rejected} puntos inválidos descartados` : ""));
     } finally {
       syncing.current = false;
@@ -44,7 +49,7 @@ export function useTracker(config: Config) {
     sync();
     const retry = setInterval(sync, SAMPLE_MS);
     const unsubscribe = NetInfo.addEventListener((state) => {
-      setOnline(state.isConnected !== false);
+      setNetwork(state.isConnected !== false);
       if (state.isConnected) sync();
     });
     return () => {
@@ -99,5 +104,5 @@ export function useTracker(config: Config) {
     };
   }, [tracking]);
 
-  return { tracking, setTracking, queued, sent, online, message };
+  return { tracking, setTracking, queued, sent, online: network && reachable, message };
 }

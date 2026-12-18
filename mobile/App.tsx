@@ -24,7 +24,7 @@ export default function App() {
     <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
       <StatusBar style="dark" />
       <Text style={styles.title}>App del conductor</Text>
-      <Text style={[styles.badge, { color: online ? "#16804b" : "#c53030" }]}>{online ? "Con red" : "Sin red: guardando en el teléfono"}</Text>
+      <Text style={[styles.badge, { color: online ? "#16804b" : "#c53030" }]}>{online ? "Conectado" : "Sin conexión: guardando en el teléfono"}</Text>
 
       <View style={styles.counters}>
         <Counter label="Pendientes" value={queued} />
