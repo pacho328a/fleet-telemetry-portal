@@ -1,0 +1,65 @@
+name: fleet
+
+x-service: &service
+  restart: unless-stopped
+  environment: &env
+    KAFKA_BROKERS: redpanda:9092
+    DATABASE_URL: postgres://fleet:fleet@timescaledb:5432/fleet?sslmode=disable
+  depends_on:
+    redpanda: { condition: service_healthy }
+    timescaledb: { condition: service_healthy }
+
+services:
+  redpanda:
+    image: redpandadata/redpanda:latest
+    command: redpanda start --mode dev-container --smp 1 --memory 1G --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092 --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+    ports: ["127.0.0.1:19092:19092"]
+    volumes: [redpanda:/var/lib/redpanda/data]
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 5s
+      retries: 20
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg17
+    environment: { POSTGRES_USER: fleet, POSTGRES_PASSWORD: fleet, POSTGRES_DB: fleet } # local only
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [timescale:/var/lib/postgresql/data]
+    healthcheck:
+      # TCP check: the init-time server only listens on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U fleet"]
+      interval: 5s
+      retries: 20
+
+  ingest:
+    <<: *service
+    build: { context: ./backend, args: { SERVICE: ingest } }
+    environment:
+      <<: *env
+      INGEST_API_KEY: ${INGEST_API_KEY:-dev-local-key}
+    ports: ["8090:8090"] # reachable from the phone on the local network
+
+  processor:
+    <<: *service
+    build: { context: ./backend, args: { SERVICE: processor } }
+
+  api:
+    <<: *service
+    build: { context: ./backend, args: { SERVICE: api } }
+    environment:
+      <<: *env
+      AGENT_URL: http://agent:8092
+    ports: ["127.0.0.1:8091:8091"]
+
+  agent:
+    <<: *service
+    build: { context: ./backend, args: { SERVICE: agent } }
+    environment:
+      <<: *env
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+volumes:
+  redpanda:
+  timescale:
