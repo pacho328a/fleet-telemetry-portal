@@ -180,3 +180,17 @@ func (s *Store) Alerts(ctx context.Context, limit int) ([]domain.Alert, error) {
 		return a, err
 	})
 }
+
+// Received returns the latest fixes of a vehicle in order of arrival.
+func (s *Store) Received(ctx context.Context, vehicleID string, limit int) ([]domain.ReceivedPosition, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT event_id, vehicle_id, recorded_at, lat, lon, speed_kmh, ingested_at
+		FROM positions WHERE vehicle_id = $1 ORDER BY ingested_at DESC, recorded_at DESC LIMIT $2`, vehicleID, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p domain.ReceivedPosition, err error) {
+		err = row.Scan(&p.EventID, &p.VehicleID, &p.RecordedAt, &p.Lat, &p.Lon, &p.SpeedKmh, &p.ReceivedAt)
+		return p, err
+	})
+}

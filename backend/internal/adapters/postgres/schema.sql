@@ -16,6 +16,8 @@ ALTER TABLE positions SET (timescaledb.compress, timescaledb.compress_segmentby 
 SELECT add_compression_policy('positions', INTERVAL '7 days', if_not_exists => TRUE);
 SELECT add_retention_policy('positions', INTERVAL '90 days', if_not_exists => TRUE);
 
+CREATE INDEX IF NOT EXISTS positions_reception ON positions (vehicle_id, ingested_at DESC);
+
 -- One row per vehicle: dashboards and the agent never scan the history.
 CREATE TABLE IF NOT EXISTS vehicle_state (
     vehicle_id    text PRIMARY KEY,

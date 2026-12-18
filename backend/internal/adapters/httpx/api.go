@@ -19,6 +19,7 @@ type Queries interface {
 	States(ctx context.Context) ([]domain.VehicleState, error)
 	Alerts(ctx context.Context, limit int) ([]domain.Alert, error)
 	Zones(ctx context.Context) ([]domain.Zone, error)
+	Received(ctx context.Context, vehicleID string, limit int) ([]domain.ReceivedPosition, error)
 }
 
 // API serves snapshots, the live stream and the chat gateway to the agent.
@@ -38,6 +39,11 @@ func (a API) Handler() http.Handler {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "agentBreaker": a.Agent.State()})
 	})
 	mux.HandleFunc("GET /v1/vehicles", query(a.Queries.States))
+	mux.HandleFunc("GET /v1/vehicles/{id}/positions", func(w http.ResponseWriter, r *http.Request) {
+		query(func(ctx context.Context) ([]domain.ReceivedPosition, error) {
+			return a.Queries.Received(ctx, r.PathValue("id"), 100)
+		})(w, r)
+	})
 	mux.HandleFunc("GET /v1/zones", query(a.Queries.Zones))
 	mux.HandleFunc("GET /v1/alerts", query(func(ctx context.Context) ([]domain.Alert, error) {
 		return a.Queries.Alerts(ctx, 50)

@@ -20,12 +20,26 @@ ul { list-style: none; margin: 0; padding: 0; }
 .link.off { color: #c53030; }
 .map { grid-area: map; min-height: 0; }
 aside { grid-area: side; display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--line); }
-aside > section { padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.list { max-height: 18dvh; overflow: auto; }
+.panels > section, .driver { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.list { height: 34dvh; overflow: auto; }
 .list button { width: 100%; text-align: left; background: none; border: 0; border-radius: 4px; padding: 5px 4px; font: inherit; color: inherit; cursor: pointer; }
 .list button:hover { background: var(--bg); }
 .list small { display: block; color: var(--muted); }
 .muted { color: var(--muted); }
+.panels { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.panels[hidden] { display: none; }
+.tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.tabs button { flex: 1; padding: 6px 4px; border: 1px solid var(--line); border-radius: 6px; background: none; font: inherit; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.search { width: 100%; margin-bottom: 6px; }
+.driver { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.driver p { margin: 0 0 6px; }
+.back { align-self: flex-start; margin-bottom: 8px; padding: 0; border: 0; background: none; font: inherit; color: var(--accent); cursor: pointer; }
+.driver .link { margin: 0; }
+.log { flex: 1; overflow: auto; margin: 0; padding: 0; list-style: none; font: 12px/1.5 ui-monospace, monospace; }
+.log li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.log b { color: #b7791f; }
+.log small { display: block; color: var(--muted); }
 .chat { flex: 1; display: flex; flex-direction: column; min-height: 220px; }
 .turns { flex: 1; overflow: auto; }
 .turn p { white-space: pre-wrap; margin: 0 0 4px; padding: 8px 10px; border-radius: 6px; background: var(--bg); }
@@ -41,4 +55,5 @@ form button:disabled { opacity: 0.5; cursor: default; }
   main { grid-template: "head" auto "map" 55dvh "side" auto / 1fr; height: auto; }
   aside { border-left: 0; }
   .turns { max-height: 50dvh; }
+  .log { max-height: 60dvh; }
 }

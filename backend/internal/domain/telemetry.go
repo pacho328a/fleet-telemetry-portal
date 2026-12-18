@@ -27,6 +27,13 @@ type Position struct {
 	SpeedKmh   float64   `json:"speedKmh"`
 }
 
+// ReceivedPosition is a stored fix with the moment the platform got it, which
+// differs from RecordedAt when a device syncs after being offline.
+type ReceivedPosition struct {
+	Position
+	ReceivedAt time.Time `json:"receivedAt"`
+}
+
 // Validate checks the fix against the reception time.
 func (p Position) Validate(now time.Time) error {
 	fail := func(msg string) error { return fmt.Errorf("%w: %s", ErrInvalidPosition, msg) }

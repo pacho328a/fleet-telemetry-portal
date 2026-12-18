@@ -101,6 +101,18 @@ export const minutesSince = (iso: string) => Math.max(0, Math.floor((Date.now() 
 
 export const SILENT_MINUTES = 30;
 
+/** The driver app reports every 5 s, so a minute of silence means offline. */
+export const isOnline = (v: Vehicle) => Date.now() - Date.parse(v.lastSeen) < 60_000;
+
+export type Received = {
+  eventId: string;
+  recordedAt: string;
+  receivedAt: string;
+  lat: number;
+  lon: number;
+  speedKmh: number;
+};
+
 export type Status = "moving" | "stopped" | "critical" | "silent";
 
 export function status(v: Vehicle): Status {

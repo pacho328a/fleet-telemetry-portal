@@ -36,6 +36,8 @@ open http://localhost:3000
 
 La clave de dispositivos por defecto, `dev-local-key`, es solo para desarrollo (`INGEST_API_KEY` la cambia).
 
+El tablero lista los conductores en línea (reportaron en el último minuto). Al abrir uno, muestra sus últimos 100 datos recibidos, actualizados cada 2 s, con la hora del GPS, la de llegada y el atraso cuando se sincronizan después de estar sin red.
+
 ## App del conductor
 Con el teléfono en la misma red Wi-Fi que el computador e instalada Expo Go:
 

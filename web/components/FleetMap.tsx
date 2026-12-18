@@ -3,7 +3,7 @@
 import maplibregl, { type GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import { STATUS_COLOR, STATUS_LABEL, status, type Vehicle, type Zone } from "../lib/fleet";
+import { STATUS_COLOR, status, type Vehicle, type Zone } from "../lib/fleet";
 
 function circle(z: Zone): GeoJSON.Feature {
   const ring = Array.from({ length: 65 }, (_, i) => {
@@ -17,7 +17,9 @@ function circle(z: Zone): GeoJSON.Feature {
 
 const collection = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features });
 
-export default function FleetMap({ vehicles, zones, focus }: { vehicles: Vehicle[]; zones: Zone[]; focus?: Vehicle }) {
+type Props = { vehicles: Vehicle[]; zones: Zone[]; focus?: Vehicle; onSelect: (id: string) => void };
+
+export default function FleetMap({ vehicles, zones, focus, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map>(null);
   const [ready, setReady] = useState(false);
@@ -51,13 +53,16 @@ export default function FleetMap({ vehicles, zones, focus }: { vehicles: Vehicle
         id: "vehicles",
         type: "circle",
         source: "vehicles",
-        paint: { "circle-radius": 6, "circle-color": ["get", "color"], "circle-stroke-width": 1.5, "circle-stroke-color": "#fff" },
+        paint: {
+          "circle-radius": ["case", ["get", "selected"], 11, 6],
+          "circle-color": ["get", "color"],
+          "circle-stroke-width": ["case", ["get", "selected"], 4, 1.5],
+          "circle-stroke-color": ["case", ["get", "selected"], "#174ea6", "#fff"],
+        },
       });
-      m.on("click", "vehicles", (e) => {
-        const p = e.features![0].properties;
-        // setText, never setHTML: identifiers come from devices.
-        new maplibregl.Popup().setLngLat(e.lngLat).setText(`${p.id} · ${p.label} · ${p.speed} km/h`).addTo(m);
-      });
+      m.on("click", "vehicles", (e) => onSelect(e.features![0].properties.id));
+      m.on("mouseenter", "vehicles", () => (m.getCanvas().style.cursor = "pointer"));
+      m.on("mouseleave", "vehicles", () => (m.getCanvas().style.cursor = ""));
       setReady(true);
     });
     map.current = m;
@@ -74,12 +79,12 @@ export default function FleetMap({ vehicles, zones, focus }: { vehicles: Vehicle
       collection(
         vehicles.map((v) => ({
           type: "Feature",
-          properties: { id: v.vehicleId, color: STATUS_COLOR[status(v)], label: STATUS_LABEL[status(v)], speed: Math.round(v.speedKmh) },
+          properties: { id: v.vehicleId, color: STATUS_COLOR[status(v)], selected: v.vehicleId === focus?.vehicleId },
           geometry: { type: "Point", coordinates: [v.lon, v.lat] },
         })),
       ),
     );
-  }, [ready, vehicles]);
+  }, [ready, vehicles, focus?.vehicleId]);
 
   useEffect(() => {
     if (focus) map.current?.flyTo({ center: [focus.lon, focus.lat], zoom: 14 });
