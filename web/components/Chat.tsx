@@ -14,7 +14,10 @@ export default function Chat() {
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
-  useEffect(() => end.current?.scrollIntoView({ block: "nearest" }), [turns, busy]);
+  // Block body on purpose: an effect must return nothing or a cleanup function.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [turns, busy]);
 
   async function ask(text: string) {
     if (!text.trim() || busy) return;
