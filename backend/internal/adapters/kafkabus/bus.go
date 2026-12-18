@@ -66,10 +66,27 @@ func NewProducer(brokers []string) (*Producer, error) {
 // Close flushes and disconnects.
 func (p *Producer) Close() { p.client.Close() }
 
+// send returns by the deadline even if the client is still retrying: ProduceSync
+// does not, once records are in flight. A record delivered later is only a
+// duplicate of the retry, which consumers ignore.
 func (p *Producer) send(ctx context.Context, records []*kgo.Record) error {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
-	return p.client.ProduceSync(ctx, records...).FirstErr()
+	done := make(chan error, len(records))
+	for _, r := range records {
+		p.client.Produce(ctx, r, func(_ *kgo.Record, err error) { done <- err })
+	}
+	for range records {
+		select {
+		case err := <-done:
+			if err != nil {
+				return err
+			}
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	return nil
 }
 
 // PublishPositions keys by vehicle, so each vehicle stays ordered in one partition.
