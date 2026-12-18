@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BATCH, drain, type Fix, type Outbox } from "./sync.ts";
+import { BATCH, drain, httpSend, type Fix, type Outbox } from "./sync.ts";
 
 function memory(n: number) {
   const rows: Fix[] = Array.from({ length: n }, (_, i) => ({
@@ -41,4 +41,12 @@ test("rejected fixes do not block the queue", async () => {
   const { rows, outbox } = memory(3);
   const result = await drain(outbox, async () => ({ kind: "ok", rejected: 1 }));
   assert.deepEqual([result.sent, result.rejected, rows.length], [2, 1, 0]);
+});
+
+test("a request that never settles, even when aborted, does not block syncing", async () => {
+  const { rows, outbox } = memory(2);
+  const hung = (() => new Promise<Response>(() => {})) as typeof fetch;
+  const result = await drain(outbox, httpSend("http://server", "k", 20, hung));
+  assert.match(result.error ?? "", /a tiempo/);
+  assert.equal(rows.length, 2);
 });

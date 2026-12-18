@@ -42,25 +42,40 @@ export async function drain(outbox: Outbox, send: Send): Promise<{ sent: number;
   }
 }
 
-export function httpSend(baseUrl: string, apiKey: string, timeoutMs = 10_000): Send {
+/**
+ * The deadline does not depend on fetch honoring the abort: a request that never
+ * settles (network switched off mid flight) would otherwise stop all later syncs.
+ */
+export function httpSend(baseUrl: string, apiKey: string, timeoutMs = 10_000, fetcher: typeof fetch = fetch): Send {
   return async (batch) => {
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), timeoutMs);
-    try {
-      const res = await fetch(`${baseUrl.replace(/\/+$/, "")}/v1/positions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
-        body: JSON.stringify({ positions: batch }),
-        signal: abort.signal,
-      });
-      if (res.status === 202) {
-        const body = (await res.json()) as { rejected: unknown[] };
-        return { kind: "ok", rejected: body.rejected.length };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<SendResult>((resolve) => {
+      timer = setTimeout(() => {
+        abort.abort();
+        resolve({ kind: "retry", reason: "El servidor no respondió a tiempo" });
+      }, timeoutMs);
+    });
+    const request = async (): Promise<SendResult> => {
+      try {
+        const res = await fetcher(`${baseUrl.replace(/\/+$/, "")}/v1/positions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
+          body: JSON.stringify({ positions: batch }),
+          signal: abort.signal,
+        });
+        if (res.status === 202) {
+          const body = (await res.json()) as { rejected: unknown[] };
+          return { kind: "ok", rejected: body.rejected.length };
+        }
+        if (res.status === 401) return { kind: "config", reason: "Clave de API incorrecta" };
+        return { kind: "retry", reason: `Servidor respondió ${res.status}` };
+      } catch {
+        return { kind: "retry", reason: "Sin conexión con el servidor" };
       }
-      if (res.status === 401) return { kind: "config", reason: "Clave de API incorrecta" };
-      return { kind: "retry", reason: `Servidor respondió ${res.status}` };
-    } catch {
-      return { kind: "retry", reason: "Sin conexión con el servidor" };
+    };
+    try {
+      return await Promise.race([request(), deadline]);
     } finally {
       clearTimeout(timer);
     }
