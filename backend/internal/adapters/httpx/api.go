@@ -9,6 +9,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/pacho328a/fleet-telemetry-portal/backend/internal/adapters/resilience"
 	"github.com/pacho328a/fleet-telemetry-portal/backend/internal/domain"
@@ -20,6 +21,8 @@ type Queries interface {
 	Alerts(ctx context.Context, limit int) ([]domain.Alert, error)
 	Zones(ctx context.Context) ([]domain.Zone, error)
 	Received(ctx context.Context, vehicleID string, limit int) ([]domain.ReceivedPosition, error)
+	History(ctx context.Context, vehicleID string) (domain.HistorySpan, error)
+	RoutePoints(ctx context.Context, vehicleID string, from, to time.Time, limit int) ([]domain.RoutePoint, error)
 }
 
 // API serves snapshots, the live stream and the chat gateway to the agent.
@@ -44,6 +47,8 @@ func (a API) Handler() http.Handler {
 			return a.Queries.Received(ctx, r.PathValue("id"), 100)
 		})(w, r)
 	})
+	mux.HandleFunc("GET /v1/vehicles/{id}/history", a.history)
+	mux.HandleFunc("GET /v1/vehicles/{id}/route", a.route)
 	mux.HandleFunc("GET /v1/zones", query(a.Queries.Zones))
 	mux.HandleFunc("GET /v1/alerts", query(func(ctx context.Context) ([]domain.Alert, error) {
 		return a.Queries.Alerts(ctx, 50)

@@ -194,3 +194,24 @@ func (s *Store) Received(ctx context.Context, vehicleID string, limit int) ([]do
 		return p, err
 	})
 }
+
+// History tells the period for which there is data about a vehicle.
+func (s *Store) History(ctx context.Context, vehicleID string) (h domain.HistorySpan, err error) {
+	err = s.pool.QueryRow(ctx, "SELECT min(recorded_at), max(recorded_at), count(*) FROM positions WHERE vehicle_id = $1",
+		vehicleID).Scan(&h.First, &h.Last, &h.Count)
+	return h, err
+}
+
+// RoutePoints returns the path of a vehicle between two instants, oldest first.
+func (s *Store) RoutePoints(ctx context.Context, vehicleID string, from, to time.Time, limit int) ([]domain.RoutePoint, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT recorded_at, lat, lon FROM positions
+		WHERE vehicle_id = $1 AND recorded_at BETWEEN $2 AND $3 ORDER BY recorded_at LIMIT $4`, vehicleID, from, to, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (p domain.RoutePoint, err error) {
+		err = row.Scan(&p.At, &p.Lat, &p.Lon)
+		return p, err
+	})
+}

@@ -3,7 +3,7 @@
 import maplibregl, { type GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
-import { STATUS_COLOR, status, type Vehicle, type Zone } from "../lib/fleet";
+import { STATUS_COLOR, status, type Route, type Vehicle, type Zone } from "../lib/fleet";
 
 function circle(z: Zone): GeoJSON.Feature {
   const ring = Array.from({ length: 65 }, (_, i) => {
@@ -17,9 +17,9 @@ function circle(z: Zone): GeoJSON.Feature {
 
 const collection = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features });
 
-type Props = { vehicles: Vehicle[]; zones: Zone[]; focus?: Vehicle; onSelect: (id: string) => void };
+type Props = { vehicles: Vehicle[]; zones: Zone[]; focus?: Vehicle; route?: Route; onSelect: (id: string) => void };
 
-export default function FleetMap({ vehicles, zones, focus, onSelect }: Props) {
+export default function FleetMap({ vehicles, zones, focus, route, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map>(null);
   const [ready, setReady] = useState(false);
@@ -49,6 +49,22 @@ export default function FleetMap({ vehicles, zones, focus, onSelect }: Props) {
       const zoneColor: maplibregl.ExpressionSpecification = ["case", ["get", "critical"], "#c53030", "#2b6cb0"];
       m.addLayer({ id: "zone-fill", type: "fill", source: "zones", paint: { "fill-color": zoneColor, "fill-opacity": 0.1 } });
       m.addLayer({ id: "zone-line", type: "line", source: "zones", paint: { "line-color": zoneColor, "line-width": 1.5 } });
+      m.addSource("route", { type: "geojson", data: collection([]) });
+      m.addLayer({
+        id: "route-line",
+        type: "line",
+        source: "route",
+        filter: ["==", ["geometry-type"], "LineString"],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#174ea6", "line-width": 4, "line-opacity": 0.85 },
+      });
+      m.addLayer({
+        id: "route-ends",
+        type: "circle",
+        source: "route",
+        filter: ["==", ["geometry-type"], "Point"],
+        paint: { "circle-radius": 8, "circle-color": ["get", "color"], "circle-stroke-width": 3, "circle-stroke-color": "#fff" },
+      });
       m.addLayer({
         id: "vehicles",
         type: "circle",
@@ -85,6 +101,23 @@ export default function FleetMap({ vehicles, zones, focus, onSelect }: Props) {
       ),
     );
   }, [ready, vehicles, focus?.vehicleId]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const lines = (route?.segments ?? []).map((s) => s.map((p) => [p.lon, p.lat] as [number, number]));
+    const all = lines.flat();
+    const end = (at: [number, number], color: string): GeoJSON.Feature => ({ type: "Feature", properties: { color }, geometry: { type: "Point", coordinates: at } });
+    (map.current!.getSource("route") as GeoJSONSource).setData(
+      collection([
+        ...lines.filter((l) => l.length > 1).map((l): GeoJSON.Feature => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: l } })),
+        ...(all.length ? [end(all[0], "#16804b"), end(all[all.length - 1], "#c53030")] : []),
+      ]),
+    );
+    if (all.length) {
+      const bounds = all.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(all[0], all[0]));
+      map.current!.fitBounds(bounds, { padding: 60, maxZoom: 16 });
+    }
+  }, [ready, route]);
 
   useEffect(() => {
     if (focus) map.current?.flyTo({ center: [focus.lon, focus.lat], zoom: 14 });

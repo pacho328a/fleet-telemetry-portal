@@ -38,6 +38,8 @@ La clave de dispositivos por defecto, `dev-local-key`, es solo para desarrollo (
 
 El tablero lista los conductores en línea (reportaron en el último minuto). Al abrir uno, muestra sus últimos 100 datos recibidos, actualizados cada 2 s, con la hora del GPS, la de llegada y el atraso cuando se sincronizan después de estar sin red.
 
+La pestaña **Ruta** indica desde y hasta cuándo hay datos del conductor y dibuja el recorrido del rango elegido (máximo 7 días), con la distancia. La línea se corta donde hubo más de 5 minutos sin datos.
+
 ## App del conductor
 Con el teléfono en la misma red Wi-Fi que el computador e instalada Expo Go:
 

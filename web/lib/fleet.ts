@@ -113,6 +113,15 @@ export type Received = {
   speedKmh: number;
 };
 
+export type Route = {
+  segments: { at: string; lat: number; lon: number }[][];
+  distanceM: number;
+  total: number;
+  truncated: boolean;
+};
+
+export type HistorySpan = { first: string | null; last: string | null; count: number };
+
 export type Status = "moving" | "stopped" | "critical" | "silent";
 
 export function status(v: Vehicle): Status {
