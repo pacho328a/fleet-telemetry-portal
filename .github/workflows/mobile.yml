@@ -1,0 +1,56 @@
+name: mobile
+on:
+  push: { branches: [main], paths: ["mobile/**", ".github/workflows/mobile.yml"] }
+  pull_request: { paths: ["mobile/**"] }
+  workflow_dispatch:
+    inputs:
+      testflight: { description: "Upload iOS build to TestFlight", type: boolean, default: false }
+permissions:
+  contents: read
+defaults:
+  run: { working-directory: mobile }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.3", working-directory: mobile }
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - run: bundle install && bundle exec fastlane android build
+      - uses: actions/upload-artifact@v4
+        with: { name: driver-apk, path: mobile/android/app/build/outputs/apk/release/*.apk }
+  ios:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.testflight }}
+    needs: check
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.3", working-directory: mobile }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - run: bundle install && bundle exec fastlane ios beta
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
