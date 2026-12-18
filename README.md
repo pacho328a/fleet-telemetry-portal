@@ -40,10 +40,12 @@ La clave de dispositivos por defecto, `dev-local-key`, es solo para desarrollo (
 Con el teléfono en la misma red Wi-Fi que el computador e instalada Expo Go:
 
 ```bash
-cd mobile && npm install && npx expo start
+cd mobile && npm install
+npx expo login   # cuenta gratuita de Expo
+npx expo start
 ```
 
-Escanea el código QR, permite la ubicación y pulsa **Iniciar recorrido**. Para probar el modo sin red, activa el modo avión: sube "Pendientes"; al reconectar, se envía en bloques de 200.
+Inicia sesión en Expo Go con la misma cuenta, escanea el código QR, permite la ubicación y pulsa **Iniciar recorrido**. Para probar el modo sin red, activa el modo avión: sube "Pendientes"; al reconectar, se envía en bloques de 200.
 
 El seguimiento funciona con la app abierta (la pantalla se mantiene encendida). El seguimiento en segundo plano requiere una compilación propia y queda fuera de este MVP.
 
