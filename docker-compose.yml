@@ -60,6 +60,12 @@ services:
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1}
     extra_hosts: ["host.docker.internal:host-gateway"]
 
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+
 volumes:
   redpanda:
   timescale:

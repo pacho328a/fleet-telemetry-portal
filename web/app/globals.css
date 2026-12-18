@@ -1,0 +1,44 @@
+:root {
+  --ink: #17202e;
+  --muted: #687386;
+  --line: #dfe3ea;
+  --surface: #fff;
+  --bg: #f4f5f7;
+  --accent: #174ea6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; }
+main { display: grid; grid-template: "head head" auto "map side" 1fr / 1fr 380px; height: 100dvh; }
+header { grid-area: head; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+h1 { font-size: 16px; margin: 0; }
+h2 { font-size: 13px; margin: 0 0 6px; }
+ul { list-style: none; margin: 0; padding: 0; }
+.counts { display: flex; flex-wrap: wrap; gap: 16px; font-variant-numeric: tabular-nums; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.link { margin-left: auto; font-weight: 600; }
+.link.on { color: #16804b; }
+.link.off { color: #c53030; }
+.map { grid-area: map; min-height: 0; }
+aside { grid-area: side; display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--line); }
+aside > section { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.list { max-height: 18dvh; overflow: auto; }
+.list button { width: 100%; text-align: left; background: none; border: 0; border-radius: 4px; padding: 5px 4px; font: inherit; color: inherit; cursor: pointer; }
+.list button:hover { background: var(--bg); }
+.list small { display: block; color: var(--muted); }
+.muted { color: var(--muted); }
+.chat { flex: 1; display: flex; flex-direction: column; min-height: 220px; }
+.turns { flex: 1; overflow: auto; }
+.turn p { white-space: pre-wrap; margin: 0 0 4px; padding: 8px 10px; border-radius: 6px; background: var(--bg); }
+.turn.user p { background: var(--accent); color: #fff; margin-left: 32px; }
+.turn { margin-bottom: 8px; }
+details pre { max-height: 160px; overflow: auto; font-size: 11px; background: var(--bg); padding: 8px; }
+.example { text-align: left; border: 1px dashed var(--line); background: none; border-radius: 6px; padding: 8px 10px; font: inherit; color: var(--accent); cursor: pointer; }
+form { display: flex; gap: 8px; padding-top: 8px; }
+input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+form button { padding: 8px 14px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+form button:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 800px) {
+  main { grid-template: "head" auto "map" 55dvh "side" auto / 1fr; height: auto; }
+  aside { border-left: 0; }
+  .turns { max-height: 50dvh; }
+}

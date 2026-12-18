@@ -3,3 +3,14 @@ node_modules/
 .build/
 __pycache__/
 .venv/
+.next/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.expo/
+ios/
+android/
+.terraform/
+*.tfstate*
+*.tfplan
