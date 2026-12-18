@@ -19,3 +19,10 @@ Registro de hallazgos reales durante el desarrollo: qué se propuso, por qué er
 - Problema: con el bus caído cada petición tardaba entre 6,8 y 8,7 s, porque el cliente no abandona los registros en vuelo al vencer el contexto. Con muchos dispositivos, eso acumula conexiones.
 - Detección: apagar Redpanda y medir los tiempos de respuesta, no solo el código HTTP.
 - Corrección: producir de forma asíncrona y dejar de esperar al vencer el plazo (3,0 s medidos). Una entrega tardía es un duplicado que los consumidores ignoran. Commit `a9fe196`.
+
+## 4. La app dejó de sincronizar tras volver la red (iPhone físico)
+- Propuesta de la IA: límite de envío basado solo en `AbortController`, un candado para no sincronizar en paralelo e indicador de red tomado del sistema.
+- Problema observado: tras el modo avión, "Pendientes" subió (41 o más) con la red ya activa y no llegó ninguna petición al servidor hasta reiniciar la app. Después, el indicador siguió en "Con red" estando sin conexión. Las pruebas unitarias pasaban.
+- Causa probable (no reproducida de forma aislada): una petición que nunca terminaba dejaba el candado tomado.
+- Corrección: plazo propio que no depende de `fetch` (commit `2973219`, con prueba) e indicador según el resultado del envío (commit `b2fbebd`).
+- Verificación: en la base, los puntos retenidos llegaron sin huecos ni duplicados, y en la repetición del modo avión se entregaron todos.
