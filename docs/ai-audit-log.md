@@ -26,3 +26,9 @@ Registro de hallazgos reales durante el desarrollo: qué se propuso, por qué er
 - Causa probable (no reproducida de forma aislada): una petición que nunca terminaba dejaba el candado tomado.
 - Corrección: plazo propio que no depende de `fetch` (commit `2973219`, con prueba) e indicador según el resultado del envío (commit `b2fbebd`).
 - Verificación: en la base, los puntos retenidos llegaron sin huecos ni duplicados, y en la repetición del modo avión se entregaron todos.
+
+## 5. La app podía inventar un vehículo detenido
+- Propuesta de la IA: muestrear cada 5 s la última posición conocida y marcarla con la hora del teléfono.
+- Problema: sin señal GPS, la app seguía enviando la misma posición con hora nueva, lo que puede parecer un vehículo detenido. Además contradecía la regla de usar la hora del GPS.
+- Detección: relectura del código al explicar la app. No se reprodujo en el teléfono.
+- Corrección: cada punto lleva la hora de la lectura; una lectura de más de 30 s o ya registrada no se usa, se pide una nueva y, si no llega, no se registra nada y se avisa. Cuatro pruebas. Commit `db1225c`.
