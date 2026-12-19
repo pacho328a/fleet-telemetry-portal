@@ -4,6 +4,7 @@ import { useKeepAwake } from "expo-keep-awake";
 import * as Location from "expo-location";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { enqueue, outbox, pending } from "./db";
+import { nextReading } from "./position";
 import { drain, httpSend } from "./sync";
 
 const SAMPLE_MS = 5_000;
@@ -23,8 +24,10 @@ export function useTracker(config: Config) {
   // The OS can keep reporting a network that does not reach the server.
   const [reachable, setReachable] = useState(true);
   const [message, setMessage] = useState("");
+  const [gpsLost, setGpsLost] = useState(false);
   const syncing = useRef(false);
   const latest = useRef<Location.LocationObject>(null);
+  const lastRecorded = useRef(0);
   const settings = useRef(config);
   settings.current = config;
 
@@ -65,13 +68,19 @@ export function useTracker(config: Config) {
     let timer: ReturnType<typeof setInterval> | undefined;
 
     const record = async () => {
-      const position = latest.current;
+      const position = await nextReading(latest.current, lastRecorded.current, () =>
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+      );
+      // Stopped meanwhile, or another call already took this reading.
+      if (cancelled || (position && position.timestamp <= lastRecorded.current)) return;
+      setGpsLost(!position);
       if (!position) return;
+      lastRecorded.current = position.timestamp;
       const { latitude, longitude, speed } = position.coords;
       await enqueue({
         eventId: Crypto.randomUUID(),
         vehicleId: settings.current.vehicleId,
-        recordedAt: new Date().toISOString(),
+        recordedAt: new Date(position.timestamp).toISOString(), // time of the GPS reading
         lat: latitude,
         lon: longitude,
         speedKmh: Math.min(300, Math.max(0, (speed ?? 0) * 3.6)), // iOS reports -1 when unknown
@@ -101,8 +110,9 @@ export function useTracker(config: Config) {
       watcher?.remove();
       if (timer) clearInterval(timer);
       latest.current = null;
+      setGpsLost(false);
     };
   }, [tracking]);
 
-  return { tracking, setTracking, queued, sent, online: network && reachable, message };
+  return { tracking, setTracking, queued, sent, online: network && reachable, message: gpsLost ? "Sin señal GPS: no se registra la posición" : message };
 }
