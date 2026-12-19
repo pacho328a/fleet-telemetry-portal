@@ -92,7 +92,7 @@ TimescaleDB va fuera de RDS (no ofrece la extensión): Timescale Cloud. Las imá
 - La [bitácora](docs/ai-audit-log.md) registra los errores encontrados.
 
 ## Auditoría de IA
-Los cuatro casos pasaban la compilación; aparecieron al ejecutar el sistema y contrastar lo observado con lo esperado.
+Los cinco casos pasaban la compilación. Los cuatro primeros aparecieron al ejecutar el sistema y contrastar lo observado con lo esperado; el quinto, al releer el código.
 
 | Propuesta de la IA | Problema | Corrección |
 |---|---|---|
@@ -100,6 +100,7 @@ Los cuatro casos pasaban la compilación; aparecieron al ejecutar el sistema y c
 | Plazo de 4 s con `context` alrededor de `ProduceSync` | Con el bus caído, las peticiones tardaban de 6,8 a 8,7 s | Producción asíncrona que respeta el plazo (3,0 s) |
 | Envío móvil limitado solo con `AbortController` y candado de sincronización | En el iPhone, la cola dejó de enviarse tras el modo avión | Plazo independiente de `fetch`, con prueba |
 | `useEffect` con cuerpo de expresión | Pantalla en blanco al usar el chat | Cuerpo con llaves |
+| Muestrear la última posición conocida con la hora del teléfono | Sin señal GPS se podía reportar un vehículo detenido que no lo estaba | Hora del GPS; las lecturas viejas no se registran, con pruebas |
 
 Detalle y commits en la [bitácora](docs/ai-audit-log.md).
 
